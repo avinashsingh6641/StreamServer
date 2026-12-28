@@ -1,0 +1,42 @@
+
+# Ignore package files (as requested)
+package.json
+package-lock.json
+
+# Dependencies
+node_modules/
+
+# Large media files
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.webm
+*.mp3
+*.wav
+
+# Large archives
+*.zip
+*.rar
+*.7z
+*.tar
+*.gz
+
+# Logs
+*.log
+logs/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+tmp/
+
+# OS files
+.DS_Store
+Thumbs.db
+
