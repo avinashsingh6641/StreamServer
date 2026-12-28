@@ -1,6 +1,5 @@
 
 # Ignore package files (as requested)
-package.json
 package-lock.json
 
 # Dependencies
