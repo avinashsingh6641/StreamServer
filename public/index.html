@@ -1,0 +1,85 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Pocket Media Server</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+
+    <header class="navbar">
+        <div class="brand">
+            <span class="logo">▶</span>
+            <h2>Pocket Media</h2>
+        </div>
+
+        <span class="server-status">
+            <span class="status-dot"></span>
+            Server Online
+        </span>
+    </header>
+
+    <main class="container">
+
+        <section class="hero">
+            <div>
+                <p class="eyebrow">YOUR PERSONAL MEDIA HUB</p>
+                <h1>Welcome to your library.</h1>
+                <p class="subtitle">
+                    Your movies, available whenever you want.
+                </p>
+            </div>
+        </section>
+
+        <section class="library-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>My Library</h2>
+                    <p id="video-count">Loading videos...</p>
+                </div>
+
+                <input
+                    type="search"
+                    id="search-input"
+                    placeholder="Search movies..."
+                >
+            </div>
+
+            <div id="video-list" class="video-grid">
+                <p>Loading your media library...</p>
+            </div>
+
+        </section>
+
+        <section id="player-section" class="player-section hidden">
+
+            <div class="player-heading">
+                <h2 id="player-title">Now Playing</h2>
+                <button id="close-player">Close</button>
+            </div>
+
+            <video
+                id="video-player"
+                controls
+                playsinline
+            ></video>
+
+        </section>
+
+    </main>
+
+    <footer>
+        Pocket Media Server · Powered by your phone
+    </footer>
+
+    <script src="/js/app.js"></script>
+
+</body>
+</html>
+

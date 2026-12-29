@@ -6,7 +6,7 @@ const PORT = 3000;
 const mediaRoutes = require('./src/routes/mediaRoutes');
 
 app.use(express.json());
-
+app.use(express.static('public'));
 app.get('/api/health', (req, res) => {
     res.status(200).json({
         application: 'Pocket Media Server',
