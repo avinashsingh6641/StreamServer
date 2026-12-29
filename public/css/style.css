@@ -279,3 +279,189 @@ footer {
     background: #292a35;
     margin-bottom: 12px;
 }
+/* Independent library scrolling */
+
+html,
+body {
+    height: 100%;
+}
+
+body {
+    overflow: hidden;
+}
+
+.container {
+    height: calc(100vh - 130px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.library-section {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.section-heading {
+    flex-shrink: 0;
+}
+
+.library-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 10px 5px 20px 0;
+    overscroll-behavior: contain;
+}
+
+/* Keep player visible while library scrolls */
+
+.player-section {
+    flex-shrink: 0;
+    margin-bottom: 20px;
+}
+
+#video-player {
+    width: 100%;
+    max-height: 38vh;
+    background: #000;
+    border-radius: 12px;
+    object-fit: contain;
+}
+
+/* Mobile-friendly scrolling */
+
+.library-scroll {
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Mobile layout - Pocket Media Server */
+
+@media (max-width: 600px) {
+
+    html,
+    body {
+        width: 100%;
+        height: auto;
+        min-height: 100%;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    body {
+        display: block;
+    }
+
+    .container {
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        overflow: visible;
+        display: block;
+        padding-bottom: 20px;
+    }
+
+    /* Compact welcome section */
+    .hero {
+        padding-top: 20px;
+        padding-bottom: 15px;
+    }
+
+    /* Compact statistics */
+    .stats-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 7px;
+        margin-bottom: 20px;
+    }
+
+    .stat-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+        padding: 10px;
+        min-width: 0;
+    }
+
+    .stat-icon {
+        font-size: 17px;
+        padding: 5px;
+    }
+
+    .stat-card h3 {
+        font-size: 16px;
+        overflow-wrap: anywhere;
+    }
+
+    .stat-card p {
+        font-size: 10px;
+    }
+
+    /* Player stays in normal page flow */
+    .player-section {
+        display: block;
+        margin-bottom: 20px;
+    }
+
+    .player-section.hidden {
+        display: none;
+    }
+
+    #video-player {
+        width: 100%;
+        max-height: 30vh;
+        object-fit: contain;
+    }
+
+    .player-heading h2 {
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        font-size: 18px;
+    }
+
+    /* Library uses natural page height */
+    .library-section {
+        display: block;
+        height: auto;
+        min-height: 0;
+        overflow: visible;
+    }
+
+    .section-heading {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .section-heading input {
+        width: 100%;
+        min-width: 0;
+    }
+
+    #refresh-button {
+        width: 100%;
+    }
+
+    /* Remove the restricted inner scrolling */
+    .library-scroll {
+        display: block;
+        height: auto;
+        max-height: none;
+        overflow: visible;
+        padding-bottom: 20px;
+    }
+
+    .video-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    footer {
+        position: static;
+        margin-top: 20px;
+    }
+}
+

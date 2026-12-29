@@ -6,7 +6,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Pocket Media Server</title>
-
     <link rel="stylesheet" href="/css/style.css">
 </head>
 
@@ -36,57 +35,38 @@
             </div>
         </section>
 
-        <section class="library-section">
-	    <section class="stats-grid">
+        <!-- Library statistics -->
+        <section class="stats-grid">
 
-    <div class="stat-card">
-        <div class="stat-icon">🎬</div>
-        <div>
-            <h3 id="total-videos">0</h3>
-            <p>Total Videos</p>
-        </div>
-    </div>
-
-    <div class="stat-card">
-        <div class="stat-icon">💾</div>
-        <div>
-            <h3 id="total-storage">0 MB</h3>
-            <p>Storage Used</p>
-        </div>
-    </div>
-
-    <div class="stat-card">
-        <div class="stat-icon">📁</div>
-        <div>
-            <h3 id="total-formats">0</h3>
-            <p>Video Formats</p>
-        </div>
-    </div>
-
-</section>
-            <div class="section-heading">
+            <div class="stat-card">
+                <div class="stat-icon">🎬</div>
                 <div>
-                    <h2>My Library</h2>
-                    <p id="video-count">Loading videos...</p>
+                    <h3 id="total-videos">0</h3>
+                    <p>Total Videos</p>
                 </div>
-
-                <input
-                    type="search"
-                    id="search-input"
-                    placeholder="Search movies..."
-                >
-		<button id="refresh-button" class="play-button">
-    ↻ Refresh Library
-</button>
             </div>
 
-            <div id="video-list" class="video-grid">
-                <p>Loading your media library...</p>
+            <div class="stat-card">
+                <div class="stat-icon">💾</div>
+                <div>
+                    <h3 id="total-storage">0 MB</h3>
+                    <p>Storage Used</p>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon">📁</div>
+                <div>
+                    <h3 id="total-formats">0</h3>
+                    <p>Video Formats</p>
+                </div>
             </div>
 
         </section>
 
-        <section id="player-section" class="player-section hidden">
+        <!-- Player moved above the library -->
+        <section id="player-section"
+                 class="player-section hidden">
 
             <div class="player-heading">
                 <h2 id="player-title">Now Playing</h2>
@@ -101,6 +81,34 @@
 
         </section>
 
+        <!-- Independently scrollable library -->
+        <section class="library-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>My Library</h2>
+                    <p id="video-count">Loading videos...</p>
+                </div>
+
+                <input
+                    type="search"
+                    id="search-input"
+                    placeholder="Search movies..."
+                >
+
+                <button id="refresh-button" class="play-button">
+                    ↻ Refresh Library
+                </button>
+            </div>
+
+            <div class="library-scroll">
+                <div id="video-list" class="video-grid">
+                    <p>Loading your media library...</p>
+                </div>
+            </div>
+
+        </section>
+
     </main>
 
     <footer>
@@ -111,4 +119,5 @@
 
 </body>
 </html>
+
 
