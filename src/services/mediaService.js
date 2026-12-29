@@ -45,6 +45,36 @@ function getAllVideos() {
         });
 }
 
+
+function getLibraryStats() {
+    const videos = getAllVideos();
+
+    const totalSize = videos.reduce(
+        (total, video) => total + video.size,
+        0
+    );
+
+    const formats = [
+        ...new Set(videos.map(video => video.extension))
+    ];
+
+    return {
+        totalVideos: videos.length,
+
+        totalSizeBytes: totalSize,
+
+        totalSizeMB: Number(
+            (totalSize / (1024 * 1024)).toFixed(2)
+        ),
+
+        totalSizeGB: Number(
+            (totalSize / (1024 * 1024 * 1024)).toFixed(2)
+        ),
+
+        supportedFormats: formats
+    };
+}
 module.exports = {
-    getAllVideos
+    getAllVideos,
+    getLibraryStats
 };

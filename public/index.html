@@ -37,7 +37,33 @@
         </section>
 
         <section class="library-section">
+	    <section class="stats-grid">
 
+    <div class="stat-card">
+        <div class="stat-icon">🎬</div>
+        <div>
+            <h3 id="total-videos">0</h3>
+            <p>Total Videos</p>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon">💾</div>
+        <div>
+            <h3 id="total-storage">0 MB</h3>
+            <p>Storage Used</p>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon">📁</div>
+        <div>
+            <h3 id="total-formats">0</h3>
+            <p>Video Formats</p>
+        </div>
+    </div>
+
+</section>
             <div class="section-heading">
                 <div>
                     <h2>My Library</h2>
@@ -49,6 +75,9 @@
                     id="search-input"
                     placeholder="Search movies..."
                 >
+		<button id="refresh-button" class="play-button">
+    ↻ Refresh Library
+</button>
             </div>
 
             <div id="video-list" class="video-grid">
