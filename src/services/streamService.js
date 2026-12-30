@@ -1,26 +1,54 @@
+
 const fs = require('fs');
 const path = require('path');
 
-const VIDEO_DIR = path.join(
+const VIDEO_DIR = path.resolve(
     process.env.HOME,
     'storage/shared/Movies'
 );
 
-function streamVideo(filename, range, res) {
+function streamVideo(relativePath, range, res) {
 
-    // Prevent directory traversal
+    // Validate relative path
     if (
-        !filename ||
-        filename !== path.basename(filename) ||
-        filename.includes('..')
+        typeof relativePath !== 'string' ||
+        !relativePath ||
+        path.isAbsolute(relativePath) ||
+        relativePath.includes('\\') ||
+        relativePath.split('/').some(
+            part => !part || part === '.' || part === '..'
+        )
     ) {
-        res.status(400).send('Invalid filename');
+        res.status(400).send('Invalid video path');
         return;
     }
 
-    const videoPath = path.join(VIDEO_DIR, filename);
+    const videoPath = path.resolve(
+        VIDEO_DIR,
+        relativePath
+    );
+
+    // Ensure the resolved path stays inside Movies
+    if (!videoPath.startsWith(VIDEO_DIR + path.sep)) {
+        res.status(400).send('Invalid video path');
+        return;
+    }
 
     if (!fs.existsSync(videoPath)) {
+        res.status(404).send('Video not found');
+        return;
+    }
+
+    // Also prevent symlinks from escaping Movies
+    try {
+        const realVideoPath = fs.realpathSync(videoPath);
+        const realVideoDir = fs.realpathSync(VIDEO_DIR);
+
+        if (!realVideoPath.startsWith(realVideoDir + path.sep)) {
+            res.status(400).send('Invalid video path');
+            return;
+        }
+    } catch (error) {
         res.status(404).send('Video not found');
         return;
     }
@@ -32,7 +60,7 @@ function streamVideo(filename, range, res) {
         return;
     }
 
-    const extension = path.extname(filename).toLowerCase();
+    const extension = path.extname(videoPath).toLowerCase();
 
     const mimeTypes = {
         '.mp4': 'video/mp4',
@@ -80,8 +108,10 @@ function streamVideo(filename, range, res) {
     if (!match[1]) {
         const suffixLength = Number(match[2]);
 
-        if (!Number.isSafeInteger(suffixLength) ||
-            suffixLength <= 0) {
+        if (
+            !Number.isSafeInteger(suffixLength) ||
+            suffixLength <= 0
+        ) {
             res.writeHead(416, {
                 'Content-Range': `bytes */${fileSize}`
             });
@@ -129,3 +159,4 @@ function streamVideo(filename, range, res) {
 module.exports = {
     streamVideo
 };
+

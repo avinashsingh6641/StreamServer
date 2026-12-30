@@ -7,28 +7,39 @@ const playerSection = document.getElementById('player-section');
 const videoPlayer = document.getElementById('video-player');
 const playerTitle = document.getElementById('player-title');
 
+const seriesSection = document.getElementById('series-section');
+const seriesTitle = document.getElementById('series-title');
+const seriesInfo = document.getElementById('series-info');
+const seasonSelect = document.getElementById('season-select');
+const episodeList = document.getElementById('episode-list');
 
-let allVideos = [];
-let currentVideoName = null;
+let allMovies = [];
+let allSeries = [];
+let currentSeries = null;
+let currentVideoPath = null;
 
 const RESUME_THRESHOLD = 5;
 const SAVE_INTERVAL = 3000;
 let lastSavedAt = 0;
 
-function getProgressKey(videoName) {
-    return `pocket-media-progress-${videoName}`;
+
+// Playback progress uses the complete relative path
+function getProgressKey(relativePath) {
+    return `pocket-media-progress-${relativePath}`;
 }
 
-// Save current playback position
+
+// Save playback position
 function savePlaybackPosition() {
-    if (!currentVideoName || !Number.isFinite(videoPlayer.duration)) {
+    if (!currentVideoPath ||
+        !Number.isFinite(videoPlayer.duration)) {
         return;
     }
 
     const remainingTime =
         videoPlayer.duration - videoPlayer.currentTime;
 
-    const key = getProgressKey(currentVideoName);
+    const key = getProgressKey(currentVideoPath);
 
     if (remainingTime <= RESUME_THRESHOLD) {
         localStorage.removeItem(key);
@@ -43,11 +54,12 @@ function savePlaybackPosition() {
     lastSavedAt = Date.now();
 }
 
-// Restore previously saved position
-function restorePlaybackPosition() {
-    if (!currentVideoName) return;
 
-    const key = getProgressKey(currentVideoName);
+// Restore playback position
+function restorePlaybackPosition() {
+    if (!currentVideoPath) return;
+
+    const key = getProgressKey(currentVideoPath);
     const savedPosition = Number(localStorage.getItem(key));
 
     if (!savedPosition || !Number.isFinite(savedPosition)) {
@@ -61,11 +73,14 @@ function restorePlaybackPosition() {
 
     videoPlayer.currentTime = savedPosition;
 
-    console.log(`Resuming from ${savedPosition.toFixed(1)} seconds`);
+    console.log(
+        `Resuming from ${savedPosition.toFixed(1)} seconds`
+    );
 }
-// Fetch and display library statistics
-async function loadStats() {
 
+
+// Load statistics
+async function loadStats() {
     try {
         const response = await fetch('/api/stats');
 
@@ -90,8 +105,10 @@ async function loadStats() {
         console.error('Statistics error:', error);
     }
 }
-async function refreshLibrary() {
 
+
+// Refresh library
+async function refreshLibrary() {
     const refreshButton =
         document.getElementById('refresh-button');
 
@@ -108,7 +125,8 @@ async function refreshLibrary() {
         }
 
         await loadVideos();
-	await loadStats();
+        await loadStats();
+
         refreshButton.textContent = '✓ Refreshed';
 
     } catch (error) {
@@ -122,20 +140,23 @@ async function refreshLibrary() {
 
 document.getElementById('refresh-button')
     .addEventListener('click', refreshLibrary);
-// Fetch videos from backend
+
+
+// Fetch complete library
 async function loadVideos() {
     try {
-        const response = await fetch('/api/videos');
+        const response = await fetch('/api/library');
 
         if (!response.ok) {
-            throw new Error('Unable to load videos');
+            throw new Error('Unable to load library');
         }
 
         const data = await response.json();
 
-        allVideos = data.videos;
+        allMovies = data.movies;
+        allSeries = data.series;
 
-        renderVideos(allVideos);
+        renderLibrary();
 
     } catch (error) {
         videoList.textContent = error.message;
@@ -143,66 +164,216 @@ async function loadVideos() {
     }
 }
 
-// Display video cards
-function renderVideos(videos) {
 
+// Create thumbnail element
+function createThumbnail(url, name) {
+    const thumbnail = document.createElement('img');
+
+    thumbnail.className = 'video-thumbnail';
+    thumbnail.alt = name;
+
+    if (url) {
+        thumbnail.src = url;
+    }
+
+    return thumbnail;
+}
+
+
+// Render movie and series cards
+function renderLibrary() {
     videoList.replaceChildren();
 
-    videoCount.textContent =
-        `${videos.length} videos available`;
+    const totalItems = allMovies.length + allSeries.length;
 
-    if (videos.length === 0) {
-        videoList.textContent = 'No videos found.';
+    videoCount.textContent =
+        `${allMovies.length} movies · ${allSeries.length} series`;
+
+    if (totalItems === 0) {
+        videoList.textContent = 'No media found.';
         return;
     }
 
-    videos.forEach(video => {
-
+    // Movie cards
+    allMovies.forEach(movie => {
         const card = document.createElement('div');
         card.className = 'video-card';
-	const thumbnail = document.createElement('img');
-thumbnail.className = 'video-thumbnail';
 
-if (video.thumbnailUrl) {
-    thumbnail.src = video.thumbnailUrl;
-    thumbnail.alt = video.name;
+        const thumbnail = createThumbnail(
+            movie.thumbnailUrl,
+            movie.name
+        );
 
-} else {
-    thumbnail.alt = 'Thumbnail unavailable';
-}
         const title = document.createElement('h3');
-        title.textContent = video.name;
+        title.textContent = movie.name;
 
         const details = document.createElement('p');
         details.className = 'video-meta';
         details.textContent =
-            `${video.extension.toUpperCase()} · ${video.sizeMB} MB`;
+            `${movie.extension.toUpperCase()} · ${movie.sizeMB} MB`;
 
         const button = document.createElement('button');
         button.className = 'play-button';
         button.textContent = '▶ Play';
 
         button.addEventListener('click', () => {
-            playVideo(video);
+            playVideo(movie);
         });
 
         card.append(thumbnail, title, details, button);
+        videoList.appendChild(card);
+    });
 
+    // Series cards
+    allSeries.forEach(series => {
+        const card = document.createElement('div');
+        card.className = 'video-card';
+
+        const firstEpisode = series.seasons
+            .flatMap(season => season.episodes)[0];
+
+        const thumbnail = createThumbnail(
+            firstEpisode?.thumbnailUrl,
+            series.name
+        );
+
+        const totalEpisodes = series.seasons.reduce(
+            (total, season) => total + season.episodeCount,
+            0
+        );
+
+        const title = document.createElement('h3');
+        title.textContent = series.name;
+
+        const details = document.createElement('p');
+        details.className = 'video-meta';
+        details.textContent =
+            `${series.seasonCount} Seasons · ${totalEpisodes} Episodes`;
+
+        const button = document.createElement('button');
+        button.className = 'play-button';
+        button.textContent = 'View Series';
+
+        button.addEventListener('click', () => {
+            openSeries(series);
+        });
+
+        card.append(thumbnail, title, details, button);
         videoList.appendChild(card);
     });
 }
 
-// Play selected video in browser
-function playVideo(video) {
 
-    // Save previous video's progress before switching
+// Open series detail view
+function openSeries(series) {
+    currentSeries = series;
+
+    seriesTitle.textContent = series.name;
+
+    const totalEpisodes = series.seasons.reduce(
+        (total, season) => total + season.episodeCount,
+        0
+    );
+
+    seriesInfo.textContent =
+        `${series.seasonCount} Seasons · ${totalEpisodes} Episodes`;
+
+    seasonSelect.replaceChildren();
+
+    series.seasons.forEach((season, index) => {
+        const option = document.createElement('option');
+
+        option.value = index;
+        option.textContent =
+            `${season.name} (${season.episodeCount} Episodes)`;
+
+        seasonSelect.appendChild(option);
+    });
+
+    renderEpisodes();
+
+    document.querySelector('.library-section')
+        .classList.add('hidden');
+
+    seriesSection.classList.remove('hidden');
+
+    seriesSection.scrollIntoView({
+        behavior: 'smooth'
+    });
+}
+
+
+// Render episodes for selected season
+function renderEpisodes() {
+    if (!currentSeries) return;
+
+    const seasonIndex = Number(seasonSelect.value);
+
+    const season = currentSeries.seasons[seasonIndex];
+
+    episodeList.replaceChildren();
+
+    if (!season || season.episodes.length === 0) {
+        episodeList.textContent = 'No episodes found.';
+        return;
+    }
+
+    season.episodes.forEach(episode => {
+        const card = document.createElement('div');
+        card.className = 'video-card';
+
+        const thumbnail = createThumbnail(
+            episode.thumbnailUrl,
+            episode.name
+        );
+
+        const title = document.createElement('h3');
+        title.textContent = episode.name;
+
+        const details = document.createElement('p');
+        details.className = 'video-meta';
+        details.textContent =
+            `${episode.extension.toUpperCase()} · ${episode.sizeMB} MB`;
+
+        const button = document.createElement('button');
+        button.className = 'play-button';
+        button.textContent = '▶ Play Episode';
+
+        button.addEventListener('click', () => {
+            playVideo(episode);
+        });
+
+        card.append(thumbnail, title, details, button);
+        episodeList.appendChild(card);
+    });
+}
+
+
+// Change season
+seasonSelect.addEventListener('change', renderEpisodes);
+
+
+// Back to main library
+document.getElementById('back-to-library')
+    .addEventListener('click', () => {
+        seriesSection.classList.add('hidden');
+
+        document.querySelector('.library-section')
+            .classList.remove('hidden');
+
+        currentSeries = null;
+    });
+
+
+// Play movie or episode
+function playVideo(video) {
     savePlaybackPosition();
 
-    currentVideoName = video.name;
+    currentVideoPath = video.relativePath;
     lastSavedAt = 0;
 
     const streamUrl =
-        `/api/videos/${encodeURIComponent(video.name)}/stream`;
+        `/api/stream?path=${encodeURIComponent(video.relativePath)}`;
 
     videoPlayer.src = streamUrl;
 
@@ -215,13 +386,19 @@ function playVideo(video) {
     });
 
     videoPlayer.play().catch(error => {
-        console.log('Playback requires user interaction:', error);
+        console.log(
+            'Playback requires user interaction:',
+            error
+        );
     });
 }
-// Restore position when video metadata becomes available
+
+
+// Restore progress after metadata loads
 videoPlayer.addEventListener('loadedmetadata', () => {
     restorePlaybackPosition();
 });
+
 
 // Save progress periodically
 videoPlayer.addEventListener('timeupdate', () => {
@@ -230,42 +407,68 @@ videoPlayer.addEventListener('timeupdate', () => {
     }
 });
 
-// Save when video is paused
+
+// Save when paused
 videoPlayer.addEventListener('pause', savePlaybackPosition);
 
-// Clear progress when video finishes
+
+// Clear progress when finished
 videoPlayer.addEventListener('ended', () => {
-    if (currentVideoName) {
+    if (currentVideoPath) {
         localStorage.removeItem(
-            getProgressKey(currentVideoName)
+            getProgressKey(currentVideoPath)
         );
     }
 });
 
-// Search videos
-searchInput.addEventListener('input', () => {
 
+// Search movies and series
+searchInput.addEventListener('input', () => {
     const searchText = searchInput.value.toLowerCase();
 
-    const filteredVideos = allVideos.filter(video =>
-        video.name.toLowerCase().includes(searchText)
+    const filteredMovies = allMovies.filter(movie =>
+        movie.name.toLowerCase().includes(searchText)
     );
 
-    renderVideos(filteredVideos);
+    const filteredSeries = allSeries.filter(series =>
+        series.name.toLowerCase().includes(searchText)
+    );
+
+    videoList.replaceChildren();
+
+    const previousMovies = allMovies;
+    const previousSeries = allSeries;
+
+    allMovies = filteredMovies;
+    allSeries = filteredSeries;
+
+    renderLibrary();
+
+    allMovies = previousMovies;
+    allSeries = previousSeries;
 });
+
 
 // Close player
 document.getElementById('close-player')
     .addEventListener('click', () => {
-	savePlaybackPosition();
+        savePlaybackPosition();
+
         videoPlayer.pause();
         videoPlayer.removeAttribute('src');
         videoPlayer.load();
-	currentVideoName = null;
+
+        currentVideoPath = null;
+
         playerSection.classList.add('hidden');
     });
+
+
+// Save progress before page closes
 window.addEventListener('beforeunload', savePlaybackPosition);
-// Load library on page startup
+
+
+// Initial loading
 loadVideos();
 loadStats();
 

@@ -465,3 +465,45 @@ body {
     }
 }
 
+/* Series detail view */
+
+.series-section {
+    margin-bottom: 25px;
+}
+
+.series-heading {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.series-heading h2 {
+    margin-bottom: 5px;
+}
+
+.series-heading p {
+    color: #999;
+}
+
+.season-selector {
+    margin-bottom: 20px;
+}
+
+.season-selector label {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.season-selector select {
+    padding: 10px;
+    border-radius: 8px;
+    background: #292a35;
+    color: white;
+    border: 1px solid #444;
+    min-width: 180px;
+}
+
+.hidden {
+    display: none !important;
+}

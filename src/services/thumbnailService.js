@@ -1,5 +1,7 @@
+
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { execFile } = require('child_process');
 
 const VIDEO_DIR = path.join(
@@ -12,13 +14,29 @@ const THUMBNAIL_DIR = path.join(
     'media-server/public/thumbnails'
 );
 
-function generateThumbnail(filename) {
-
+function generateThumbnail(relativePath) {
     return new Promise((resolve, reject) => {
+        const normalizedPath = relativePath.split('/').join(path.sep);
 
-        const videoPath = path.join(VIDEO_DIR, filename);
+        const videoPath = path.resolve(VIDEO_DIR, normalizedPath);
+        const rootPath = path.resolve(VIDEO_DIR) + path.sep;
 
-        const thumbnailName = `${filename}.jpg`;
+        // Prevent directory traversal
+        if (!videoPath.startsWith(rootPath)) {
+            return reject(new Error('Invalid video path'));
+        }
+
+        if (!fs.existsSync(videoPath) ||
+            !fs.statSync(videoPath).isFile()) {
+            return reject(new Error('Video not found'));
+        }
+
+        // Unique thumbnail name based on relative path
+        const thumbnailName =
+            crypto.createHash('sha256')
+                .update(relativePath)
+                .digest('hex') + '.jpg';
+
         const thumbnailPath = path.join(
             THUMBNAIL_DIR,
             thumbnailName
@@ -38,7 +56,6 @@ function generateThumbnail(filename) {
         ];
 
         execFile('ffmpeg', args, (error) => {
-
             if (error) {
                 return reject(error);
             }
@@ -51,3 +68,4 @@ function generateThumbnail(filename) {
 module.exports = {
     generateThumbnail
 };
+

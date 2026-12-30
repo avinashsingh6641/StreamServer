@@ -80,10 +80,36 @@
             ></video>
 
         </section>
+	
+<!-- Series detail view -->
+<section id="series-section" class="series-section hidden">
+
+    <div class="series-heading">
+        <button id="back-to-library" class="play-button">
+            ← Back to Library
+        </button>
+
+        <div>
+            <h2 id="series-title">Series Name</h2>
+            <p id="series-info">Seasons and episodes</p>
+        </div>
+    </div>
+
+    <div class="season-selector">
+        <label for="season-select">Select Season</label>
+
+        <select id="season-select">
+        </select>
+    </div>
+
+    <div id="episode-list" class="video-grid">
+    </div>
+
+</section>
 
         <!-- Independently scrollable library -->
         <section class="library-section">
-
+	    
             <div class="section-heading">
                 <div>
                     <h2>My Library</h2>
