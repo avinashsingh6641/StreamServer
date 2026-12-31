@@ -37,7 +37,7 @@ function getVideoDetails(filePath, relativePath) {
     };
 }
 
-// Existing function: root-level videos
+// Get root-level movies
 function getAllVideos() {
     if (!fs.existsSync(VIDEO_DIR)) {
         throw new Error('Movies directory not found');
@@ -72,81 +72,56 @@ function getLibraryContents() {
     const series = [];
 
     for (const item of items) {
-
         const itemPath = path.join(VIDEO_DIR, item.name);
+
+        // Ignore hidden files and folders
+        if (item.name.startsWith('.')) {
+            continue;
+        }
 
         // Root-level video = Movie
         if (item.isFile() && isSupportedVideo(item.name)) {
-
             movies.push({
                 type: 'movie',
                 ...getVideoDetails(itemPath, item.name)
             });
 
+            continue;
         }
 
         // Root-level directory = Series
-        else if (item.isDirectory()) {
+        if (!item.isDirectory()) {
+            continue;
+        }
 
-            const seasonFolders = fs.readdirSync(itemPath, {
-                withFileTypes: true
-            });
+        const folderItems = fs.readdirSync(itemPath, {
+            withFileTypes: true
+        });
 
-            const seasons = [];
+        const seasons = [];
 
-            for (const seasonFolder of seasonFolders) {
-
-                if (!seasonFolder.isDirectory()) {
-                    continue;
-                }
-
-                const seasonPath = path.join(
+        // Find episodes directly inside the series folder
+        const directEpisodes = folderItems
+            .filter(file =>
+                file.isFile() && isSupportedVideo(file.name)
+            )
+            .map(file => {
+                const episodePath = path.join(
                     itemPath,
-                    seasonFolder.name
+                    file.name
                 );
 
-                const episodeFiles = fs.readdirSync(seasonPath, {
-                    withFileTypes: true
-                });
+                const relativePath = path.relative(
+                    VIDEO_DIR,
+                    episodePath
+                );
 
-                const episodes = episodeFiles
-                    .filter(file =>
-                        file.isFile() &&
-                        isSupportedVideo(file.name)
-                    )
-                    .map(file => {
-
-                        const episodePath = path.join(
-                            seasonPath,
-                            file.name
-                        );
-
-                        const relativePath = path.relative(
-                            VIDEO_DIR,
-                            episodePath
-                        );
-
-                        return getVideoDetails(
-                            episodePath,
-                            relativePath
-                        );
-                    })
-                    .sort((a, b) =>
-                        a.name.localeCompare(
-                            b.name,
-                            undefined,
-                            { numeric: true }
-                        )
-                    );
-
-                seasons.push({
-                    name: seasonFolder.name,
-                    episodeCount: episodes.length,
-                    episodes
-                });
-            }
-
-            seasons.sort((a, b) =>
+                return getVideoDetails(
+                    episodePath,
+                    relativePath
+                );
+            })
+            .sort((a, b) =>
                 a.name.localeCompare(
                     b.name,
                     undefined,
@@ -154,10 +129,92 @@ function getLibraryContents() {
                 )
             );
 
+        // Find season folders
+        const seasonFolders = folderItems.filter(
+            folder =>
+                folder.isDirectory() &&
+                !folder.name.startsWith('.')
+        );
+
+        for (const seasonFolder of seasonFolders) {
+            const seasonPath = path.join(
+                itemPath,
+                seasonFolder.name
+            );
+
+            const episodeFiles = fs.readdirSync(seasonPath, {
+                withFileTypes: true
+            });
+
+            const episodes = episodeFiles
+                .filter(file =>
+                    file.isFile() &&
+                    isSupportedVideo(file.name)
+                )
+                .map(file => {
+                    const episodePath = path.join(
+                        seasonPath,
+                        file.name
+                    );
+
+                    const relativePath = path.relative(
+                        VIDEO_DIR,
+                        episodePath
+                    );
+
+                    return getVideoDetails(
+                        episodePath,
+                        relativePath
+                    );
+                })
+                .sort((a, b) =>
+                    a.name.localeCompare(
+                        b.name,
+                        undefined,
+                        { numeric: true }
+                    )
+                );
+
+            if (episodes.length > 0) {
+                seasons.push({
+                    name: seasonFolder.name,
+                    episodeCount: episodes.length,
+                    episodes
+                });
+            }
+        }
+
+        // Create virtual season for directly stored episodes
+        if (directEpisodes.length > 0) {
+            seasons.push({
+                name: 'Episodes',
+                episodeCount: directEpisodes.length,
+                episodes: directEpisodes
+            });
+        }
+
+        // Sort seasons naturally
+        seasons.sort((a, b) =>
+            a.name.localeCompare(
+                b.name,
+                undefined,
+                { numeric: true }
+            )
+        );
+
+        // Add series if it contains episodes
+        if (seasons.length > 0) {
+            const totalEpisodes = seasons.reduce(
+                (total, season) =>
+                    total + season.episodeCount,
+                0
+            );
+
             series.push({
                 type: 'series',
                 name: item.name,
                 seasonCount: seasons.length,
+                totalEpisodes,
                 seasons
             });
         }
@@ -171,21 +228,43 @@ function getLibraryContents() {
     };
 }
 
-// Existing statistics function
-function getLibraryStats() {
-    const videos = getAllVideos();
+// Get library statistics
 
-    const totalSize = videos.reduce(
+function getLibraryStats() {
+    const library = getLibraryContents();
+
+    // Combine standalone movies and all series episodes
+    const allVideos = [
+        ...library.movies,
+
+        ...library.series.flatMap(series =>
+            series.seasons.flatMap(season =>
+                season.episodes
+            )
+        )
+    ];
+
+    // Calculate total storage
+    const totalSize = allVideos.reduce(
         (total, video) => total + video.size,
         0
     );
 
+    // Find unique video formats
     const formats = [
-        ...new Set(videos.map(video => video.extension))
+        ...new Set(
+            allVideos.map(video => video.extension)
+        )
     ];
 
     return {
-        totalVideos: videos.length,
+        totalVideos: allVideos.length,
+
+        totalMovies: library.totalMovies,
+
+        totalSeries: library.totalSeries,
+
+        totalEpisodes: allVideos.length - library.totalMovies,
 
         totalSizeBytes: totalSize,
 
@@ -200,6 +279,7 @@ function getLibraryStats() {
         supportedFormats: formats
     };
 }
+
 
 module.exports = {
     getAllVideos,
